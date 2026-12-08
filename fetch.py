@@ -72,7 +72,7 @@ def yozm():
         d = json.loads(get("https://api.rss2json.com/v1/api.json?rss_url=" + quote(url, safe="")))
         assert d["status"] == "ok", d
         return [{"title": html.unescape(i["title"]), "url": i["link"],
-                 "time": iso(i["pubDate"].replace(" ", "T") + "+00:00")} for i in d["items"][:N]]
+                 "time": iso((i.get("pubDate") or "").replace(" ", "T") + "+00:00")} for i in d["items"][:N]]
 
 
 def hn():
