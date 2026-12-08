@@ -36,6 +36,18 @@ def feed(url):
     return out
 
 
+def yozm():
+    url = "https://yozm.wishket.com/magazine/feed/"
+    try:
+        return feed(url)
+    except Exception:
+        # GitHub Actions IP는 AWS WAF가 막음(405) → 공개 RSS 변환 서비스 경유
+        from urllib.parse import quote
+        d = json.loads(get("https://api.rss2json.com/v1/api.json?rss_url=" + quote(url, safe="")))
+        assert d["status"] == "ok", d
+        return [{"title": html.unescape(i["title"]), "url": i["link"]} for i in d["items"][:N]]
+
+
 def hn():
     ids = json.loads(get("https://hacker-news.firebaseio.com/v0/topstories.json"))[:N]
     with ThreadPoolExecutor(N) as ex:
@@ -77,7 +89,7 @@ SOURCES = {
     "GeekNews": lambda: feed("https://news.hada.io/rss/news"),
     "Hacker News": hn,
     "Lobsters": lobsters,
-    "요즘IT": lambda: feed("https://yozm.wishket.com/magazine/feed/"),
+    "요즘IT": yozm,
     "DEV.to": lambda: feed("https://dev.to/feed"),
     "Techmeme": lambda: feed("https://www.techmeme.com/feed.xml"),
     "Product Hunt": lambda: feed("https://www.producthunt.com/feed"),
