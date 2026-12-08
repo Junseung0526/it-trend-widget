@@ -49,8 +49,23 @@ if (src.topStacks && family === "large") {
   t.font = Font.systemFont(11); t.textColor = SECONDARY; t.lineLimit = 1
 }
 
+// 번역은 폰에서: 구글 번역이 GitHub Actions IP를 429로 막음
+async function toKo(titles) {
+  try {
+    const d = await new Request("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q="
+      + encodeURIComponent(titles.join("\n"))).loadJSON()
+    const out = d[0].map(s => s[0] ?? "").join("").split("\n").map(s => s.trim())
+    return out.length === titles.length ? out : []
+  } catch { return [] }
+}
+const shown = items.slice(0, count)
+if (!KOREA.includes(name) && name !== "GitHub Trending") {  // 저장소 이름은 번역 안 함
+  const ko = await toKo(shown.map(it => it.title))
+  shown.forEach((it, i) => { if (ko[i] && ko[i] !== it.title) it.ko = ko[i] })
+}
+
 w.addSpacer(8)
-items.slice(0, count).forEach((it, i) => {
+shown.forEach((it, i) => {
   if (i) w.addSpacer(family === "medium" ? 6 : 8)
   const t = w.addText(it.ko ?? it.title)
   t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
