@@ -1,6 +1,6 @@
 // Scriptable 위젯 (iOS 기본 위젯 스타일). Scriptable에 그대로 붙여넣기.
-// 위젯 편집 → Parameter: "한국" / "세계" 는 그 묶음 안에서 1시간마다 순환,
-// 소스 이름(예: GeekNews)은 고정, 비우면 전체 순환.
+// 위젯 편집 → Parameter: "한국" / "세계" 는 그 묶음 소스를 섞어서, 비우면 전체를 섞어서 30분마다 다른 기사,
+// 소스 이름(예: GeekNews)은 그 소스 고정.
 // 위젯: 기사 줄 탭 → 원문, 헤더·빈 곳 탭 → 앱에서 전체 목록(소스 변경 가능)
 const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
 
@@ -31,12 +31,14 @@ const ok = Object.keys(data?.sources ?? {}).filter(k => itemsOf(data.sources[k])
 const group = ok.filter(k => param === "한국" ? KOREA.includes(k) : param === "세계" ? !KOREA.includes(k) : true)
 const names = group.length ? group : ok  // 묶음이 전부 실패하면 전체에서 보여줌
 if (!names.length) return showError(data ? "모든 소스를 불러오지 못했어요" : "인터넷 연결을 확인해 주세요")
-const name = names.includes(param) ? param
-  : names[Math.floor(Date.now() / 3600000) % names.length]
-const src = data.sources[name]
+// 소스 이름을 넣으면 그 소스 고정, 아니면(한국/세계/비움) 여러 소스를 섞어서 30분마다 다른 기사
+const mixed = !names.includes(param)
+const name = mixed ? ({ "한국": "한국 트렌드", "세계": "세계 트렌드" }[param] ?? "IT 트렌드") : param
+const src = mixed ? {} : data.sources[name]
+const slot = Math.floor(Date.now() / 1800000)
 const upd = isNaN(new Date(data.updated)) ? "" : new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
 const items = itemsOf(src)
-const isJob = /채용|RemoteOK/.test(name)
+const isJob = !mixed && /채용|RemoteOK/.test(name)
 const accent = isJob ? BLUE : RED
 const family = config.widgetFamily ?? "large"
 // 크기별 줄 수: iPhone 기본 위젯 높이에 맞춤
@@ -57,13 +59,15 @@ function ago(iso) {
   return m < 60 ? `${Math.max(1, m | 0)}분 전` : m < 1440 ? `${m / 60 | 0}시간 전` : `${m / 1440 | 0}일 전`
 }
 
-async function translate(srcName, list) {
-  const key = srcName === "GitHub Trending" ? "desc" : "title"  // 저장소 이름 대신 설명을 번역
-  const targets = list.filter(it => it[key] && !it[key + "Done"] && !/[가-힣]/.test(it[key]))
-  const ko = await toKo(targets.map(it => it[key]))
+async function translate(list, srcName) {
+  // GitHub은 저장소 이름 대신 설명을 번역
+  const keyOf = it => (it._src ?? srcName) === "GitHub Trending" ? "desc" : "title"
+  const targets = list.filter(it => { const k = keyOf(it); return it[k] && !it[k + "Done"] && !/[가-힣]/.test(it[k]) })
+  const ko = await toKo(targets.map(it => it[keyOf(it)]))
   targets.forEach((it, i) => {
-    it[key + "Done"] = true
-    if (ko[i] && ko[i] !== it[key]) it[key === "desc" ? "descKo" : "ko"] = ko[i]
+    const k = keyOf(it)
+    it[k + "Done"] = true
+    if (ko[i] && ko[i] !== it[k]) it[k === "desc" ? "descKo" : "ko"] = ko[i]
   })
 }
 const subOf = it => [it.meta, it.time && ago(it.time), it.ko ? it.title : (it.descKo ?? it.desc)].filter(Boolean).join(" · ")
@@ -72,23 +76,37 @@ const appLink = n => URLScheme.forRunningScript() + "?source=" + encodeURICompon
 // 앱에서 실행하거나 위젯을 탭하면 → 전체 목록 화면
 if (!config.runsInWidget) {
   const want = args.queryParameters?.source
-  await explorer(ok.includes(want) ? want : name)
+  await explorer(ok.includes(want) ? want : mixed ? names[slot % names.length] : name)
   return Script.complete()
 }
 
-const shown = items.slice(0, L.count)
-await translate(name, shown)
+let shown
+if (mixed) {
+  // 소스 순서를 30분마다 돌리고, 각 소스에서 보여줄 구간(페이지)도 바꿈
+  const order = names.map((_, i) => names[(i + slot) % names.length])
+  const per = Math.ceil(L.count / order.length)
+  const page = slot % Math.max(1, Math.floor(10 / per))
+  shown = []
+  for (let r = 0; r < per && shown.length < L.count; r++)
+    for (const k of order) {
+      const list = itemsOf(data.sources[k])
+      const it = list[page * per + r] ?? list[r]
+      if (it && shown.length < L.count) shown.push({ ...it, _src: k })
+    }
+} else shown = items.slice(0, L.count).map(it => ({ ...it, _src: name }))
+await translate(shown)
+const link = appLink(shown[0]?._src ?? name)
 
 const w = new ListWidget()
 w.backgroundColor = BG
 w.setPadding(14, 16, 14, 16)
 w.refreshAfterDate = new Date(Date.now() + 30 * 60000)
-w.url = appLink(name)  // 빈 곳/small 위젯 탭 → 앱에서 전체 목록
+w.url = link  // 빈 곳/small 위젯 탭 → 앱에서 전체 목록
 
 // 헤더: 아이콘 + 소스 이름 ······ 공고 수 · 업데이트 시각
 const head = w.addStack()
 head.centerAlignContent()
-head.url = appLink(name)
+head.url = link
 const sym = isJob ? "briefcase.fill" : name === "GitHub Trending" ? "chevron.left.forwardslash.chevron.right" : "newspaper.fill"
 const img = SFSymbol.named(sym)?.image
 if (img) {
@@ -132,7 +150,7 @@ shown.forEach((it, i) => {
   const t = col.addText(String(it.ko ?? it.title ?? ""))
   t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
   t.textColor = LABEL; t.lineLimit = L.lines
-  const sub = subOf(it)
+  const sub = [mixed && it._src, subOf(it)].filter(Boolean).join(" · ")
   if (sub) {
     col.addSpacer(1)
     const s = col.addText(sub)
@@ -156,7 +174,7 @@ async function explorer(start) {
   const render = async () => {
     const s = data.sources[cur]
     const list = itemsOf(s)
-    await translate(cur, list)
+    await translate(list, cur)
     table.removeAllRows()
 
     const top = new UITableRow(); top.height = 64; top.isHeader = true
