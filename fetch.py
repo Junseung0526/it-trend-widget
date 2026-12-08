@@ -14,9 +14,29 @@ N = 10  # 소스당 항목 수
 UA = {"User-Agent": "Mozilla/5.0 (trend-widget)"}
 
 
+MAX_BYTES = 5_000_000  # 비정상적으로 큰 응답 차단
+
+
 def get(url):
     with urlopen(Request(url, headers=UA), timeout=20) as r:
-        return r.read()
+        body = r.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise ValueError(f"응답이 너무 큼: {url}")
+    return body
+
+
+def clean(items):
+    """외부 데이터 정리: http(s) 링크만, 제목은 문자열로, 길이 제한."""
+    out = []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict) or not it.get("title"):
+            continue
+        it = {k: v for k, v in it.items() if v is not None}
+        it["title"] = str(it["title"])[:300]
+        if not re.match(r"^https?://\S+$", str(it.get("url", ""))):
+            it.pop("url", None)
+        out.append(it)
+    return out
 
 
 def iso(text):
@@ -143,7 +163,11 @@ SOURCES = {
 
 def run(fn):
     try:
-        return fn()
+        v = fn()
+        if isinstance(v, dict) and "items" in v:
+            v["items"] = clean(v["items"])
+            return v
+        return clean(v)
     except Exception as e:  # 한 소스가 죽어도 나머지는 살림
         return {"error": f"{type(e).__name__}: {e}"}
 
