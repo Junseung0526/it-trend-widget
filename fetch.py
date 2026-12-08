@@ -9,28 +9,6 @@ N = 10  # 소스당 항목 수
 UA = {"User-Agent": "Mozilla/5.0 (trend-widget)"}
 
 
-def translate(texts):
-    """구글 번역 비공식 엔드포인트, 소스당 1번 요청(줄바꿈으로 묶음). 실패하면 None → 원문만 표시."""
-    from urllib.parse import urlencode
-    try:
-        body = urlencode({"q": "\n".join(texts)}).encode()
-        req = Request("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t", body, UA)
-        with urlopen(req, timeout=20) as r:
-            d = json.loads(r.read())
-        out = "".join(seg[0] for seg in d[0] if seg[0]).split("\n")
-        return [o.strip() for o in out] if len(out) == len(texts) else None
-    except Exception as e:
-        print("translate fail:", type(e).__name__, e)
-        return None
-
-
-def add_ko(items):
-    todo = [it for it in items if not re.search("[가-힣]", it["title"])]
-    for it, ko in zip(todo, translate([it["title"] for it in todo]) or []):
-        if ko and ko != it["title"]:
-            it["ko"] = ko
-
-
 def get(url):
     with urlopen(Request(url, headers=UA), timeout=20) as r:
         return r.read()
@@ -132,9 +110,6 @@ def run(fn):
 if __name__ == "__main__":
     with ThreadPoolExecutor(len(SOURCES)) as ex:
         data = dict(zip(SOURCES, ex.map(run, SOURCES.values())))
-    for k, v in data.items():
-        if k != "GitHub Trending" and (isinstance(v, list) or "items" in v):  # 저장소 이름은 번역 안 함
-            add_ko(v if isinstance(v, list) else v["items"])
     failed = [k for k, v in data.items() if isinstance(v, dict) and "error" in v]
     assert len(failed) < len(SOURCES), "모든 소스 실패"
     os.makedirs("public", exist_ok=True)
