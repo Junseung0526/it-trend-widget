@@ -18,7 +18,7 @@ const items = Array.isArray(src) ? src : src.items
 const isJob = /채용|RemoteOK/.test(name)
 const accent = isJob ? BLUE : RED
 const family = config.widgetFamily ?? "large"
-const { count, lines } = { small: { count: 2, lines: 3 }, medium: { count: 3, lines: 1 }, large: { count: 6, lines: 2 } }[family]
+const { count, lines } = { small: { count: 2, lines: 3 }, medium: { count: 3, lines: 1 }, large: { count: 5, lines: 2 } }[family]
 
 const w = new ListWidget()
 w.backgroundColor = BG
@@ -48,10 +48,15 @@ if (src.topStacks && family === "large") {
 w.addSpacer(8)
 items.slice(0, count).forEach((it, i) => {
   if (i) w.addSpacer(family === "medium" ? 6 : 8)
-  const t = w.addText(it.title)
+  const t = w.addText(it.ko ?? it.title)
   t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
   t.textColor = LABEL; t.lineLimit = lines
   if (it.url) t.url = it.url  // medium/large에서 탭하면 열림
+  if (it.ko && family !== "small") {  // 번역된 경우 원문을 작게
+    const o = w.addText(it.title)
+    o.font = Font.systemFont(11); o.textColor = SECONDARY; o.lineLimit = 1
+    if (it.url) o.url = it.url
+  }
 })
 
 w.addSpacer()
