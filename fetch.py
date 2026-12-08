@@ -9,6 +9,24 @@ N = 10  # 소스당 항목 수
 UA = {"User-Agent": "Mozilla/5.0 (trend-widget)"}
 
 
+def translate(text):
+    """구글 번역 비공식 엔드포인트. 실패하면 None (원문만 표시)."""
+    from urllib.parse import quote
+    try:
+        d = json.loads(get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q=" + quote(text)))
+        return "".join(seg[0] for seg in d[0]) if d[2] != "ko" else None
+    except Exception:
+        return None
+
+
+def add_ko(items):
+    todo = [it for it in items if not re.search("[가-힣]", it["title"])]
+    with ThreadPoolExecutor(8) as ex:
+        for it, ko in zip(todo, ex.map(lambda it: translate(it["title"]), todo)):
+            if ko:
+                it["ko"] = ko
+
+
 def get(url):
     with urlopen(Request(url, headers=UA), timeout=20) as r:
         return r.read()
@@ -110,6 +128,9 @@ def run(fn):
 if __name__ == "__main__":
     with ThreadPoolExecutor(len(SOURCES)) as ex:
         data = dict(zip(SOURCES, ex.map(run, SOURCES.values())))
+    for k, v in data.items():
+        if k != "GitHub Trending" and (isinstance(v, list) or "items" in v):  # 저장소 이름은 번역 안 함
+            add_ko(v if isinstance(v, list) else v["items"])
     failed = [k for k, v in data.items() if isinstance(v, dict) and "error" in v]
     assert len(failed) < len(SOURCES), "모든 소스 실패"
     os.makedirs("public", exist_ok=True)
