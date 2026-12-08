@@ -62,7 +62,8 @@ function ago(iso) {
 async function translate(list, srcName) {
   // GitHub은 저장소 이름 대신 설명을 번역
   const keyOf = it => (it._src ?? srcName) === "GitHub Trending" ? "desc" : "title"
-  const targets = list.filter(it => { const k = keyOf(it); return it[k] && !it[k + "Done"] && !/[가-힣]/.test(it[k]) })
+  // Product Hunt는 제품 이름이라 번역하면 어색함
+  const targets = list.filter(it => { const k = keyOf(it); return (it._src ?? srcName) !== "Product Hunt" && it[k] && !it[k + "Done"] && !/[가-힣]/.test(it[k]) })
   const ko = await toKo(targets.map(it => it[keyOf(it)]))
   targets.forEach((it, i) => {
     const k = keyOf(it)
