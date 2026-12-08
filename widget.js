@@ -1,0 +1,62 @@
+// Scriptable 위젯 (iOS 기본 위젯 스타일). URL의 junseung0526만 바꿔서 붙여넣기.
+// 위젯 편집 → Parameter 에 소스 이름(예: GeekNews, 점핏 채용) 넣으면 고정, 비우면 30분마다 순환.
+const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
+
+// iOS 시스템 색상 (라이트/다크 자동)
+const BG = Color.dynamic(Color.white(), new Color("#1C1C1E"))
+const LABEL = Color.dynamic(Color.black(), Color.white())
+const SECONDARY = Color.dynamic(new Color("#8A8A8E"), new Color("#8D8D93"))
+const RED = Color.dynamic(new Color("#FF3B30"), new Color("#FF453A"))
+const BLUE = Color.dynamic(new Color("#007AFF"), new Color("#0A84FF"))
+
+const data = await new Request(URL).loadJSON()
+const names = Object.keys(data.sources).filter(k => !data.sources[k].error)
+const name = names.includes(args.widgetParameter) ? args.widgetParameter
+  : names[Math.floor(Date.now() / 1800000) % names.length]
+const src = data.sources[name]
+const items = Array.isArray(src) ? src : src.items
+const isJob = /채용|RemoteOK/.test(name)
+const accent = isJob ? BLUE : RED
+const family = config.widgetFamily ?? "large"
+const { count, lines } = { small: { count: 2, lines: 3 }, medium: { count: 3, lines: 1 }, large: { count: 6, lines: 2 } }[family]
+
+const w = new ListWidget()
+w.backgroundColor = BG
+w.setPadding(16, 16, 16, 16)
+w.refreshAfterDate = new Date(Date.now() + 15 * 60000)
+
+// 헤더: 아이콘 + 소스 이름 (Apple 뉴스 위젯처럼 강조색)
+const head = w.addStack()
+head.centerAlignContent()
+const icon = head.addImage(SFSymbol.named(isJob ? "briefcase.fill" : name === "GitHub Trending" ? "chevron.left.forwardslash.chevron.right" : "newspaper.fill").image)
+icon.imageSize = new Size(12, 12); icon.tintColor = accent
+head.addSpacer(4)
+const title = head.addText(name)
+title.font = Font.boldSystemFont(12); title.textColor = accent; title.lineLimit = 1
+head.addSpacer()
+if (src.total && family !== "small") {
+  const c = head.addText(`공고 ${src.total.toLocaleString()}`)
+  c.font = Font.mediumSystemFont(11); c.textColor = SECONDARY
+}
+
+if (src.topStacks && family === "large") {
+  w.addSpacer(2)
+  const t = w.addText(src.topStacks.slice(0, 5).map(s => s[0]).join(" · "))
+  t.font = Font.systemFont(11); t.textColor = SECONDARY; t.lineLimit = 1
+}
+
+w.addSpacer(8)
+items.slice(0, count).forEach((it, i) => {
+  if (i) w.addSpacer(family === "medium" ? 6 : 8)
+  const t = w.addText(it.title)
+  t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
+  t.textColor = LABEL; t.lineLimit = lines
+  if (it.url) t.url = it.url  // medium/large에서 탭하면 열림
+})
+
+w.addSpacer()
+const u = w.addText(new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) + " 업데이트")
+u.font = Font.systemFont(10); u.textColor = SECONDARY
+
+if (config.runsInWidget) Script.setWidget(w); else await w.presentLarge()
+Script.complete()
