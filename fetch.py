@@ -9,22 +9,26 @@ N = 10  # 소스당 항목 수
 UA = {"User-Agent": "Mozilla/5.0 (trend-widget)"}
 
 
-def translate(text):
-    """구글 번역 비공식 엔드포인트. 실패하면 None (원문만 표시)."""
-    from urllib.parse import quote
+def translate(texts):
+    """구글 번역 비공식 엔드포인트, 소스당 1번 요청(줄바꿈으로 묶음). 실패하면 None → 원문만 표시."""
+    from urllib.parse import urlencode
     try:
-        d = json.loads(get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q=" + quote(text)))
-        return "".join(seg[0] for seg in d[0]) if d[2] != "ko" else None
-    except Exception:
+        body = urlencode({"q": "\n".join(texts)}).encode()
+        req = Request("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t", body, UA)
+        with urlopen(req, timeout=20) as r:
+            d = json.loads(r.read())
+        out = "".join(seg[0] for seg in d[0] if seg[0]).split("\n")
+        return [o.strip() for o in out] if len(out) == len(texts) else None
+    except Exception as e:
+        print("translate fail:", type(e).__name__, e)
         return None
 
 
 def add_ko(items):
     todo = [it for it in items if not re.search("[가-힣]", it["title"])]
-    with ThreadPoolExecutor(8) as ex:
-        for it, ko in zip(todo, ex.map(lambda it: translate(it["title"]), todo)):
-            if ko:
-                it["ko"] = ko
+    for it, ko in zip(todo, translate([it["title"] for it in todo]) or []):
+        if ko and ko != it["title"]:
+            it["ko"] = ko
 
 
 def get(url):
