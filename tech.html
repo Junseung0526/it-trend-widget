@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="국내 개발자 채용 공고로 보는 기술 수요: 직군별 기술, 경력, 지역, 해외 비교">
+<title>기술 트렌드 · IT 트렌드</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #fff; --label: #191919; --secondary: #666; --sep: rgba(60,60,67,.18);
+    --fill: rgba(118,118,128,.12); --seg-on: #fff; --grid: #e6e6e6;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+    --link: #007aff; --red: #ff3b30;
+    --heat-hi-ink: #fff; --q0: #f4f8fd; --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #1757ac; --q7: #0e3d7e;
+    --radius: 22px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --label: #efefef; --secondary: #9c9c9c; --sep: rgba(84,84,88,.6);
+      --fill: rgba(118,118,128,.24); --seg-on: #636366; --grid: #333;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+      --link: #0a84ff; --red: #ff453a;
+      --heat-hi-ink: #000; --q0: #202a36; --q1: #0e3d7e; --q2: #0f4a96; --q3: #1757ac; --q4: #1b64be; --q5: #338ced; --q6: #6aabf1; --q7: #b6d5f8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--label);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px 56px; }
+  nav { display: flex; gap: 6px; margin: 4px 4px 14px; }
+  nav a { color: var(--secondary); text-decoration: none; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--fill); }
+  nav a[aria-current="page"] { background: var(--label); color: var(--bg); }
+  header { margin: 0 4px 16px; }
+  .date { color: var(--secondary); font-size: 13px; font-weight: 600; }
+  h1 { margin: 2px 0 4px; font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+  .lead { color: var(--secondary); margin: 0; font-size: 14px; }
+  .filters { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+    padding: 10px 4px; margin: 0 -4px 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  select, input[type="search"] { font: inherit; font-size: 14px; color: var(--label); background: var(--card); border: .5px solid var(--sep);
+    border-radius: 10px; padding: 7px 10px; min-height: 36px; }
+  input[type="search"] { width: 170px; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; color: var(--label); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--s1); color: #fff; border-radius: 999px; padding: 6px 12px; min-height: 32px; }
+  .reset { border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px; }
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border-radius: 18px; padding: 14px 16px; }
+  .kpi .k { color: var(--secondary); font-size: 12px; font-weight: 600; }
+  .kpi .v { font-size: 26px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .s { color: var(--secondary); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .card { grid-column: span 6; background: var(--card); border-radius: var(--radius); padding: 18px 18px 14px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card.third { grid-column: span 4; }
+  @media (max-width: 900px) { .card, .card.third { grid-column: 1 / -1; } }
+  .card h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .card .sub { margin: 2px 0 12px; color: var(--secondary); font-size: 12.5px; }
+  .card-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: flex-start; }
+  .bars { display: grid; gap: 2px; }
+  .bar { display: grid; grid-template-columns: minmax(84px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 4px 6px; margin: 0 -6px;
+    border-radius: 8px; cursor: pointer; border: 0; background: none; color: inherit; font: inherit; text-align: left; width: calc(100% + 12px); }
+  .bar:hover, .bar.on { background: var(--fill); }
+  .bar .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .track { height: 10px; position: relative; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar .fill.alt { background: var(--s2); }
+  .bar .val { font-size: 12px; color: var(--secondary); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+  .bar.static { cursor: default; }
+  .pair .track { height: 16px; }
+  .pair .fill { height: 6px; top: 0; bottom: auto; }
+  .pair .fill.alt { top: 8px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--secondary); margin: -4px 0 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .heat { overflow-x: auto; }
+  .heat table { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+  .heat th { font-weight: 600; color: var(--secondary); white-space: nowrap; padding: 2px 6px; }
+  .heat thead th { height: 96px; vertical-align: bottom; padding: 0; width: 34px; }
+  .heat thead th span { display: inline-block; transform: translateX(12px) rotate(-55deg); transform-origin: left bottom; white-space: nowrap; width: 20px; }
+  .heat tbody th { text-align: right; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .heat td { width: 34px; min-width: 34px; height: 28px; border-radius: 6px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .heat td.hi { color: var(--heat-hi-ink); }
+  .heat td:hover { outline: 2px solid var(--label); outline-offset: -1px; }
+  .scale { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--secondary); margin-top: 8px; }
+  .scale span.sw { display: inline-block; width: 18px; height: 10px; border-radius: 3px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: var(--fill); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; border: 0; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .tag b { color: var(--secondary); font-weight: 500; margin-left: 4px; }
+  svg text { fill: var(--secondary); font-size: 11px; }
+  svg .gridline { stroke: var(--grid); stroke-width: 1; }
+  .line-wrap { position: relative; }
+  .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--card); color: var(--label); border: .5px solid var(--sep);
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; max-width: 280px; display: none; }
+  .tip b { display: block; margin-bottom: 2px; }
+  details.tv { margin-top: 10px; font-size: 12.5px; }
+  details.tv summary { color: var(--link); cursor: pointer; font-weight: 600; }
+  details.tv table, .jobs table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  details.tv td, details.tv th, .jobs td, .jobs th { text-align: left; padding: 6px 8px; border-bottom: .5px solid var(--sep); }
+  .jobs { overflow-x: auto; }
+  .jobs th button { all: unset; cursor: pointer; font-weight: 600; color: var(--secondary); }
+  .jobs th button:focus-visible { outline: 2px solid var(--link); }
+  .jobs td a { color: var(--label); font-weight: 600; text-decoration: none; }
+  .jobs td a:hover { text-decoration: underline; }
+  .jobs .muted { color: var(--secondary); font-size: 12px; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: 13px; color: var(--secondary); }
+  .pager button { border: 0; background: var(--fill); color: var(--label); font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .pager button:disabled { opacity: .4; cursor: default; }
+  .empty, .msg { color: var(--secondary); font-size: 13px; padding: 12px 0; }
+  .msg { text-align: center; padding: 64px 0; }
+  .note { color: var(--secondary); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+  footer { margin-top: 28px; text-align: center; color: var(--secondary); font-size: 12px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="페이지">
+    <a href="./">뉴스</a>
+    <a href="./tech.html" aria-current="page">기술 트렌드</a>
+  </nav>
+  <header>
+    <div class="date" id="date"></div>
+    <h1>기술 트렌드</h1>
+    <p class="lead" id="lead">국내 개발자 채용 공고로 보는 기술 수요</p>
+  </header>
+  <div id="app" aria-live="polite"><p class="msg">불러오는 중…</p></div>
+  <footer>데이터: 점핏 채용 공고 · Hacker News “Who is hiring?” · 30분마다 갱신 · <a href="https://github.com/Junseung0526/it-trend-widget">GitHub</a></footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="tech.js" defer></script>
+</body>
+</html>
