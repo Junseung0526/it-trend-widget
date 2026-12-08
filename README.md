@@ -23,15 +23,26 @@
 |---|---|---|
 | 🇰🇷 한국 | [GeekNews](https://news.hada.io) | 개발·기술 뉴스 |
 | | [요즘IT](https://yozm.wishket.com) | IT 매거진 |
-| | [점핏](https://jumpit.saramin.co.kr) | 개발자 채용 · 전체 공고 수 · 인기 기술스택 |
+| | 기업 기술블로그 | 토스·카카오·우아한형제들·네이버 D2·당근·카카오페이·LY·뱅크샐러드 최신 글 |
+| | [점핏](https://jumpit.saramin.co.kr) | 개발자 채용 전체 공고 (인기순, 회사당 1개 표시) |
 | 🌍 세계 | [Hacker News](https://news.ycombinator.com) | 인기 글 |
 | | [Lobsters](https://lobste.rs) | 개발 커뮤니티 인기 글 |
-| | [DEV.to](https://dev.to) | 개발 블로그 |
+| | [DEV.to](https://dev.to) | 오늘의 인기 글 (공식 API) |
 | | [Techmeme](https://techmeme.com) | 테크 업계 뉴스 |
 | | [Product Hunt](https://producthunt.com) | 신규 서비스 |
-| | [GitHub Trending](https://github.com/trending) | 뜨는 저장소 |
-| | [Remote OK](https://remoteok.com) | 원격 채용 |
-| | [HN Who is hiring](https://news.ycombinator.com/submitted?id=whoishiring) | 월간 채용 스레드 |
+| | [GitHub Trending](https://github.com/trending) | 오늘 별 50개 이상 받은 저장소, 별 많은 순 |
+
+여러 소스에 같은 기사가 있으면 앞 소스에만 남기고 뺍니다.
+
+## 기술 트렌드 페이지
+
+<https://junseung0526.github.io/it-trend-widget/tech.html>
+
+- 점핏 전체 공고 + 상세(학력·업력·혜택·자격요건/우대사항)로 직군·경력·지역별 기술 수요 분석
+- 직군 × 기술 히트맵, 기술 상세(직군·경력·함께 쓰는 기술), 공고 표 — 무엇이든 누르면 함께 걸러짐
+- 한국(점핏) vs 해외(Hacker News “Who is hiring?”) 기술 수요 비교, 해외 6개월 추이
+- 날마다 기록을 쌓아 국내 기술 수요 변화 그래프
+- (선택) 사람인 공식 Open API: 저장소 Settings → Secrets → `SARAMIN_KEY` 추가하면 자동 포함
 
 ## 설치 (아이폰)
 
