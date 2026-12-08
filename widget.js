@@ -24,6 +24,7 @@ try {
 } catch (e) {
   try { data = JSON.parse(fm.readString(CACHE)) } catch { data = null }
 }
+const isWeb = u => typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u)  // http(s) 링크만 열기
 const itemsOf = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : []
 const KOREA = ["GeekNews", "요즘IT", "점핏 채용"]
 const param = (args.widgetParameter ?? "").trim()
@@ -140,7 +141,7 @@ shown.forEach((it, i) => {
   }
   const row = w.addStack()
   row.topAlignContent()
-  if (it.url) row.url = it.url  // medium/large에서 줄 탭하면 열림
+  if (isWeb(it.url)) row.url = it.url  // medium/large에서 줄 탭하면 열림
   if (family !== "small") {
     const n = row.addText(String(i + 1))
     n.font = Font.boldRoundedSystemFont(14); n.textColor = accent
@@ -212,7 +213,7 @@ async function explorer(start) {
       const c = r.addText(String(it.ko ?? it.title ?? ""), subOf(it))
       c.widthWeight = 92
       c.titleFont = Font.semiboldSystemFont(15); c.subtitleFont = Font.systemFont(12); c.subtitleColor = SECONDARY
-      if (it.url) r.onSelect = () => Safari.openInApp(it.url, false)
+      if (isWeb(it.url)) r.onSelect = () => Safari.openInApp(it.url, false)
       table.addRow(r)
     })
     if (!list.length) {
