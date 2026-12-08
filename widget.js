@@ -1,4 +1,4 @@
-// Scriptable 위젯 (iOS 기본 위젯 스타일). URL의 junseung0526만 바꿔서 붙여넣기.
+// Scriptable 위젯 (iOS 기본 위젯 스타일). Scriptable에 그대로 붙여넣기.
 // 위젯 편집 → Parameter 에 소스 이름(예: GeekNews, 점핏 채용) 넣으면 고정, 비우면 30분마다 순환.
 const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
 
