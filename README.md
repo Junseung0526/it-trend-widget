@@ -34,7 +34,8 @@
 ## 설치 (아이폰)
 
 1. App Store에서 **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)** 설치
-2. Safari로 [`widget.js`](https://raw.githubusercontent.com/Junseung0526/it-trend-widget/main/widget.js) 열기 → 전체 복사
+2. Safari로 [`loader.js`](https://raw.githubusercontent.com/Junseung0526/it-trend-widget/main/loader.js) 열기 → 전체 복사
+   (실행할 때마다 최신 `widget.js`를 받아오는 시작 코드라, 한 번만 붙여넣으면 업데이트가 자동 반영돼요)
 3. Scriptable → **+** → 붙여넣기 → 이름 정하고 저장
 4. 홈 화면 길게 누르기 → **+** → Scriptable 위젯 추가
 5. 위젯 길게 누르기 → **위젯 편집** → Script 선택, Parameter 입력
