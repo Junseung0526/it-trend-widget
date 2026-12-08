@@ -26,7 +26,7 @@ try {
 }
 const isWeb = u => typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u)  // http(s) 링크만 열기
 const itemsOf = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : []
-const KOREA = ["GeekNews", "요즘IT", "점핏 채용"]
+const KOREA = ["GeekNews", "요즘IT", "기업 기술블로그", "점핏 채용"]
 const param = (args.widgetParameter ?? "").trim()
 const ok = Object.keys(data?.sources ?? {}).filter(k => itemsOf(data.sources[k]).length)
 const group = ok.filter(k => param === "한국" ? KOREA.includes(k) : param === "세계" ? !KOREA.includes(k) : true)
