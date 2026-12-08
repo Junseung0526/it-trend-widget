@@ -1,6 +1,7 @@
 // Scriptable 위젯 (iOS 기본 위젯 스타일). Scriptable에 그대로 붙여넣기.
 // 위젯 편집 → Parameter: "한국" / "세계" 는 그 묶음 안에서 1시간마다 순환,
 // 소스 이름(예: GeekNews)은 고정, 비우면 전체 순환.
+// 위젯: 기사 줄 탭 → 원문, 헤더·빈 곳 탭 → 앱에서 전체 목록(소스 변경 가능)
 const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
 
 // iOS 시스템 색상 (라이트/다크 자동)
@@ -33,6 +34,7 @@ if (!names.length) return showError(data ? "모든 소스를 불러오지 못했
 const name = names.includes(param) ? param
   : names[Math.floor(Date.now() / 3600000) % names.length]
 const src = data.sources[name]
+const upd = isNaN(new Date(data.updated)) ? "" : new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
 const items = itemsOf(src)
 const isJob = /채용|RemoteOK/.test(name)
 const accent = isJob ? BLUE : RED
@@ -55,21 +57,38 @@ function ago(iso) {
   return m < 60 ? `${Math.max(1, m | 0)}분 전` : m < 1440 ? `${m / 60 | 0}시간 전` : `${m / 1440 | 0}일 전`
 }
 
+async function translate(srcName, list) {
+  const key = srcName === "GitHub Trending" ? "desc" : "title"  // 저장소 이름 대신 설명을 번역
+  const targets = list.filter(it => it[key] && !it[key + "Done"] && !/[가-힣]/.test(it[key]))
+  const ko = await toKo(targets.map(it => it[key]))
+  targets.forEach((it, i) => {
+    it[key + "Done"] = true
+    if (ko[i] && ko[i] !== it[key]) it[key === "desc" ? "descKo" : "ko"] = ko[i]
+  })
+}
+const subOf = it => [it.meta, it.time && ago(it.time), it.ko ? it.title : (it.descKo ?? it.desc)].filter(Boolean).join(" · ")
+const appLink = n => URLScheme.forRunningScript() + "?source=" + encodeURIComponent(n)
+
+// 앱에서 실행하거나 위젯을 탭하면 → 전체 목록 화면
+if (!config.runsInWidget) {
+  const want = args.queryParameters?.source
+  await explorer(ok.includes(want) ? want : name)
+  return Script.complete()
+}
+
 const shown = items.slice(0, L.count)
-const key = name === "GitHub Trending" ? "desc" : "title"  // 저장소 이름 대신 설명을 번역
-const targets = shown.filter(it => it[key] && !/[가-힣]/.test(it[key]))
-const ko = await toKo(targets.map(it => it[key]))
-targets.forEach((it, i) => { if (ko[i] && ko[i] !== it[key]) it[key === "desc" ? "descKo" : "ko"] = ko[i] })
+await translate(name, shown)
 
 const w = new ListWidget()
 w.backgroundColor = BG
 w.setPadding(14, 16, 14, 16)
 w.refreshAfterDate = new Date(Date.now() + 60 * 60000)
-if (shown[0]?.url) w.url = shown[0].url  // small 위젯은 전체 탭만 가능
+w.url = appLink(name)  // 빈 곳/small 위젯 탭 → 앱에서 전체 목록
 
 // 헤더: 아이콘 + 소스 이름 ······ 공고 수 · 업데이트 시각
 const head = w.addStack()
 head.centerAlignContent()
+head.url = appLink(name)
 const sym = isJob ? "briefcase.fill" : name === "GitHub Trending" ? "chevron.left.forwardslash.chevron.right" : "newspaper.fill"
 const img = SFSymbol.named(sym)?.image
 if (img) {
@@ -80,7 +99,6 @@ if (img) {
 const title = head.addText(name)
 title.font = Font.boldSystemFont(13); title.textColor = accent; title.lineLimit = 1
 head.addSpacer()
-const upd = isNaN(new Date(data.updated)) ? "" : new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
 const right = head.addText(family === "small" ? "" : [src.total && `공고 ${src.total.toLocaleString()}`, upd].filter(Boolean).join(" · "))
 right.font = Font.mediumSystemFont(11); right.textColor = SECONDARY
 
@@ -114,7 +132,7 @@ shown.forEach((it, i) => {
   const t = col.addText(String(it.ko ?? it.title ?? ""))
   t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
   t.textColor = LABEL; t.lineLimit = L.lines
-  const sub = [it.meta, it.time && ago(it.time), it.ko ? it.title : (it.descKo ?? it.desc)].filter(Boolean).join(" · ")
+  const sub = subOf(it)
   if (sub) {
     col.addSpacer(1)
     const s = col.addText(sub)
@@ -130,6 +148,63 @@ async function finish(widget) {
   if (config.runsInWidget) Script.setWidget(widget); else await widget.presentLarge()
   Script.complete()
 }
+// 전체 목록 화면: 소스 바꾸기, 기사 탭하면 앱 안 Safari로 열기
+async function explorer(start) {
+  let cur = start
+  const table = new UITable()
+  table.showSeparators = true
+  const render = async () => {
+    const s = data.sources[cur]
+    const list = itemsOf(s)
+    await translate(cur, list)
+    table.removeAllRows()
+
+    const top = new UITableRow(); top.height = 64; top.isHeader = true
+    const t = top.addText(cur, [
+      KOREA.includes(cur) ? "🇰🇷 한국" : "🌍 세계",
+      s.total && `공고 ${s.total.toLocaleString()}개`,
+      upd && `${upd} 업데이트`,
+    ].filter(Boolean).join(" · "))
+    t.titleFont = Font.boldSystemFont(22); t.subtitleFont = Font.systemFont(13); t.subtitleColor = SECONDARY
+    t.widthWeight = 70
+    const btn = top.addButton("소스 변경 ▾"); btn.widthWeight = 30; btn.rightAligned()
+    btn.onTap = async () => {
+      const a = new Alert(); a.title = "어떤 소스를 볼까요?"
+      const order = [...ok.filter(k => KOREA.includes(k)), ...ok.filter(k => !KOREA.includes(k))]
+      order.forEach(k => a.addAction((KOREA.includes(k) ? "🇰🇷 " : "🌍 ") + k + (k === cur ? "  ✓" : "")))
+      a.addCancelAction("취소")
+      const i = await a.presentSheet()
+      if (i >= 0) { cur = order[i]; await render() }
+    }
+    table.addRow(top)
+
+    const stacks = Array.isArray(s.topStacks) ? s.topStacks.filter(Array.isArray).slice(0, 8) : []
+    if (stacks.length) {
+      const r = new UITableRow(); r.height = 44
+      const c = r.addText("🔥 인기 기술스택", stacks.map(x => `${x[0]} ${x[1]}`).join(" · "))
+      c.titleFont = Font.semiboldSystemFont(13); c.subtitleFont = Font.systemFont(12); c.subtitleColor = SECONDARY
+      table.addRow(r)
+    }
+
+    list.forEach((it, i) => {
+      const r = new UITableRow(); r.height = 76; r.dismissOnSelect = false
+      const n = r.addText(String(i + 1)); n.widthWeight = 8
+      n.titleFont = Font.boldRoundedSystemFont(17); n.titleColor = /채용|RemoteOK/.test(cur) ? BLUE : RED
+      const c = r.addText(String(it.ko ?? it.title ?? ""), subOf(it))
+      c.widthWeight = 92
+      c.titleFont = Font.semiboldSystemFont(15); c.subtitleFont = Font.systemFont(12); c.subtitleColor = SECONDARY
+      if (it.url) r.onSelect = () => Safari.openInApp(it.url, false)
+      table.addRow(r)
+    })
+    if (!list.length) {
+      const r = new UITableRow(); r.addText("표시할 항목이 없어요").subtitleColor = SECONDARY; table.addRow(r)
+    }
+    table.reload()
+  }
+  await render()
+  await table.present(true)
+}
+
 async function showError(msg) {
   const e = new ListWidget()
   e.backgroundColor = BG
