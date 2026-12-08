@@ -1,5 +1,6 @@
 // Scriptable 위젯 (iOS 기본 위젯 스타일). Scriptable에 그대로 붙여넣기.
-// 위젯 편집 → Parameter 에 소스 이름(예: GeekNews, 점핏 채용) 넣으면 고정, 비우면 1시간마다 순환.
+// 위젯 편집 → Parameter: "한국" / "세계" 는 그 묶음 안에서 1시간마다 순환,
+// 소스 이름(예: GeekNews)은 고정, 비우면 전체 순환.
 const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
 
 // iOS 시스템 색상 (라이트/다크 자동)
@@ -10,8 +11,11 @@ const RED = Color.dynamic(new Color("#FF3B30"), new Color("#FF453A"))
 const BLUE = Color.dynamic(new Color("#007AFF"), new Color("#0A84FF"))
 
 const data = await new Request(URL).loadJSON()
+const KOREA = ["GeekNews", "요즘IT", "점핏 채용"]
+const param = (args.widgetParameter ?? "").trim()
 const names = Object.keys(data.sources).filter(k => !data.sources[k].error)
-const name = names.includes(args.widgetParameter) ? args.widgetParameter
+  .filter(k => param === "한국" ? KOREA.includes(k) : param === "세계" ? !KOREA.includes(k) : true)
+const name = names.includes(param) ? param
   : names[Math.floor(Date.now() / 3600000) % names.length]
 const src = data.sources[name]
 const items = Array.isArray(src) ? src : src.items
