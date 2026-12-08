@@ -99,7 +99,12 @@ function seg(options, value, onPick, label) {
     options.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === value), onclick: () => onPick(v), text: t })))
 }
 function downloadCSV(name, head, rows) {
-  const esc = v => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
+  // 외부 글자가 =,+,-,@ 로 시작하면 엑셀이 수식으로 실행할 수 있어 ' 를 붙임 (숫자는 그대로)
+  const esc = v => {
+    let t = String(v ?? "")
+    if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t)) t = "'" + t
+    return /[",\n\r]/.test(t) || t.startsWith("'") ? `"${t.replace(/"/g, '""')}"` : t
+  }
   const csv = "﻿" + [head, ...rows].map(r => r.map(esc).join(",")).join("\n")
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
   const a = h("a", { href: url, download: `${name}.csv` }); document.body.append(a); a.click(); a.remove()
