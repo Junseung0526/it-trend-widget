@@ -11,12 +11,13 @@ concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: { name: github-pages }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python fetch.py && cp index.html public/
+      - run: python fetch.py && cp index.html app.js public/
       - uses: actions/upload-pages-artifact@v3
         with: { path: public }
       - uses: actions/deploy-pages@v4
