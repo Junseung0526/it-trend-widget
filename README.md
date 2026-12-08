@@ -1,0 +1,70 @@
+# 📱 IT 트렌드 위젯
+
+아이폰 홈 화면에서 **한국·세계 IT 뉴스, 개발 트렌드, 채용 현황**을 한눈에 보는 위젯.
+
+[![update-trends](https://github.com/Junseung0526/it-trend-widget/actions/workflows/update.yml/badge.svg)](https://github.com/Junseung0526/it-trend-widget/actions/workflows/update.yml)
+![iOS](https://img.shields.io/badge/iOS-Scriptable-000?logo=apple)
+![Python](https://img.shields.io/badge/Python-stdlib_only-3776AB?logo=python&logoColor=white)
+![cost](https://img.shields.io/badge/비용-0원-brightgreen)
+
+- 🕐 **1시간마다** GitHub Actions가 11개 소스를 모아 GitHub Pages에 JSON으로 배포
+- 🇰🇷 / 🌍 **한국·세계 위젯 분리** — 위젯 두 개 띄우고 각자 순환
+- 🔤 영어 제목은 **한국어 번역 + 원문** 함께 표시
+- 🌗 iOS 기본 위젯 스타일, 라이트/다크 자동
+- 👆 제목 탭하면 원문 바로 열기 (중간·큰 위젯)
+
+## 소스
+
+| 묶음 | 소스 | 내용 |
+|---|---|---|
+| 🇰🇷 한국 | [GeekNews](https://news.hada.io) | 개발·기술 뉴스 |
+| | [요즘IT](https://yozm.wishket.com) | IT 매거진 |
+| | [점핏](https://jumpit.saramin.co.kr) | 개발자 채용 · 전체 공고 수 · 인기 기술스택 |
+| 🌍 세계 | [Hacker News](https://news.ycombinator.com) | 인기 글 |
+| | [Lobsters](https://lobste.rs) | 개발 커뮤니티 인기 글 |
+| | [DEV.to](https://dev.to) | 개발 블로그 |
+| | [Techmeme](https://techmeme.com) | 테크 업계 뉴스 |
+| | [Product Hunt](https://producthunt.com) | 신규 서비스 |
+| | [GitHub Trending](https://github.com/trending) | 뜨는 저장소 |
+| | [Remote OK](https://remoteok.com) | 원격 채용 |
+| | [HN Who is hiring](https://news.ycombinator.com/submitted?id=whoishiring) | 월간 채용 스레드 |
+
+## 설치 (아이폰)
+
+1. App Store에서 **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)** 설치
+2. Safari로 [`widget.js`](https://raw.githubusercontent.com/Junseung0526/it-trend-widget/main/widget.js) 열기 → 전체 복사
+3. Scriptable → **+** → 붙여넣기 → 이름 정하고 저장
+4. 홈 화면 길게 누르기 → **+** → Scriptable 위젯 추가
+5. 위젯 길게 누르기 → **위젯 편집** → Script 선택, Parameter 입력
+
+| Parameter | 보이는 것 |
+|---|---|
+| `한국` | 한국 소스만 1시간마다 순환 |
+| `세계` | 세계 소스만 1시간마다 순환 |
+| 소스 이름 (예: `GeekNews`) | 그 소스로 고정 |
+| 비움 | 전체 순환 |
+
+## 구조
+
+```
+GitHub Actions (매시 정각)
+  └─ fetch.py ── 11개 소스 수집 ──▶ public/trends.json ──▶ GitHub Pages
+                                                              │
+아이폰 Scriptable 위젯 ◀── JSON 받기 + 영어 제목 구글 번역 ──────┘
+```
+
+데이터: <https://junseung0526.github.io/it-trend-widget/trends.json>
+
+## 직접 쓰려면
+
+1. 이 저장소 Fork
+2. Settings → Pages → Source를 **GitHub Actions**로
+3. Actions 탭에서 `update-trends` 실행
+4. `widget.js`의 `URL`을 내 아이디로 바꾸기
+
+## 참고
+
+- 소스 하나가 실패해도 나머지는 정상 표시돼요.
+- 점핏·GitHub Trending·Remote OK는 공식 공개 API가 아니라서 사이트가 바뀌면 끊길 수 있어요.
+- 요즘IT는 Actions IP 차단 때문에 [rss2json](https://rss2json.com)을 거쳐 가져와요.
+- GitHub 예약 실행은 몇십 분 늦어질 수 있어요.
