@@ -224,7 +224,7 @@ function renderAll() {
     h("div", { class: "eyebrow", text: `DEV JOB MARKET REPORT · ${String(D.updated || "").slice(0, 10)}` }),
     h("h1", { text: "지금 개발자에게 요구되는 기술" }),
     h("p", { class: "headline" }, t1 ? [`${scope === "전체" ? "국내 개발 공고" : scope + " 공고"} `, h("strong", { text: fmt(X.length) + "개" }), " 중 ",
-      h("strong", { text: pctTxt(t1[1], X.length) }), `가 ${josa(t1[0], "을", "를")} 요구해요.`,
+      h("strong", { text: pctTxt(t1[1], X.length) }), "가 ", h("strong", { text: t1[0] }), `${josa(t1[0], "을", "를").slice(String(t1[0]).length)} 요구해요.`,
       top[1] ? [" 그다음은 ", h("strong", { text: top[1][0] }), `(${pctTxt(top[1][1], X.length)})`, top[2] ? [", ", h("strong", { text: top[2][0] }), `(${pctTxt(top[2][1], X.length)})`] : "", " 순이에요."] : ""]
       : "조건에 맞는 공고가 없어요. 필터를 바꿔 보세요.")))
 
