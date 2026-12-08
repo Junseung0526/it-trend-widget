@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-stdlib_only-3776AB?logo=python&logoColor=white)
 ![cost](https://img.shields.io/badge/비용-0원-brightgreen)
 
-- 🕐 **1시간마다** GitHub Actions가 11개 소스를 모아 GitHub Pages에 JSON으로 배포
+- 🕐 **30분마다** GitHub Actions가 11개 소스를 모아 GitHub Pages에 JSON으로 배포
 - 🇰🇷 / 🌍 **한국·세계 위젯 분리** — 위젯 두 개 띄우고 각자 순환
 - 🔤 영어 제목은 **한국어 번역 + 원문** 함께 표시
 - 🌗 iOS 기본 위젯 스타일, 라이트/다크 자동
@@ -51,7 +51,7 @@
 ## 구조
 
 ```
-GitHub Actions (매시 정각)
+GitHub Actions (30분마다)
   └─ fetch.py ── 11개 소스 수집 ──▶ public/trends.json ──▶ GitHub Pages
                                                               │
 아이폰 Scriptable 위젯 ◀── JSON 받기 + 영어 제목 구글 번역 ──────┘
