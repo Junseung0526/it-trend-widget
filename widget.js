@@ -82,7 +82,7 @@ await translate(name, shown)
 const w = new ListWidget()
 w.backgroundColor = BG
 w.setPadding(14, 16, 14, 16)
-w.refreshAfterDate = new Date(Date.now() + 60 * 60000)
+w.refreshAfterDate = new Date(Date.now() + 30 * 60000)
 w.url = appLink(name)  // 빈 곳/small 위젯 탭 → 앱에서 전체 목록
 
 // 헤더: 아이콘 + 소스 이름 ······ 공고 수 · 업데이트 시각
