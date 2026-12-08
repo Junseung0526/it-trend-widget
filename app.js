@@ -1,5 +1,5 @@
 "use strict"
-const KOREA = ["GeekNews", "요즘IT", "점핏 채용"]
+const KOREA = ["GeekNews", "요즘IT", "기업 기술블로그", "점핏 채용"]
 const NO_TR = ["Product Hunt"]  // 제품 이름이라 번역하면 어색함
 const isJob = n => /채용|RemoteOK/.test(n)
 const $ = s => document.querySelector(s)
