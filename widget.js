@@ -7,80 +7,135 @@ const URL = "https://junseung0526.github.io/it-trend-widget/trends.json"
 const BG = Color.dynamic(Color.white(), new Color("#1C1C1E"))
 const LABEL = Color.dynamic(Color.black(), Color.white())
 const SECONDARY = Color.dynamic(new Color("#8A8A8E"), new Color("#8D8D93"))
+const SEPARATOR = Color.dynamic(new Color("#3C3C43", 0.18), new Color("#545458", 0.6))
 const RED = Color.dynamic(new Color("#FF3B30"), new Color("#FF453A"))
 const BLUE = Color.dynamic(new Color("#007AFF"), new Color("#0A84FF"))
 
-const data = await new Request(URL).loadJSON()
+// 마지막으로 받은 데이터를 저장해 두고, 네트워크/서버 오류 때 대신 씀
+const fm = FileManager.local()
+const CACHE = fm.joinPath(fm.cacheDirectory(), "it-trend-widget.json")
+let data
+try {
+  const req = new Request(URL); req.timeoutInterval = 15
+  data = await req.loadJSON()
+  if (!data?.sources) throw new Error("형식 오류")
+  fm.writeString(CACHE, JSON.stringify(data))
+} catch (e) {
+  try { data = JSON.parse(fm.readString(CACHE)) } catch { data = null }
+}
+const itemsOf = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : []
 const KOREA = ["GeekNews", "요즘IT", "점핏 채용"]
 const param = (args.widgetParameter ?? "").trim()
-const names = Object.keys(data.sources).filter(k => !data.sources[k].error)
-  .filter(k => param === "한국" ? KOREA.includes(k) : param === "세계" ? !KOREA.includes(k) : true)
+const ok = Object.keys(data?.sources ?? {}).filter(k => itemsOf(data.sources[k]).length)
+const group = ok.filter(k => param === "한국" ? KOREA.includes(k) : param === "세계" ? !KOREA.includes(k) : true)
+const names = group.length ? group : ok  // 묶음이 전부 실패하면 전체에서 보여줌
+if (!names.length) return showError(data ? "모든 소스를 불러오지 못했어요" : "인터넷 연결을 확인해 주세요")
 const name = names.includes(param) ? param
   : names[Math.floor(Date.now() / 3600000) % names.length]
 const src = data.sources[name]
-const items = Array.isArray(src) ? src : src.items
+const items = itemsOf(src)
 const isJob = /채용|RemoteOK/.test(name)
 const accent = isJob ? BLUE : RED
 const family = config.widgetFamily ?? "large"
-const { count, lines } = { small: { count: 2, lines: 3 }, medium: { count: 3, lines: 1 }, large: { count: 5, lines: 2 } }[family]
+// 크기별 줄 수: iPhone 기본 위젯 높이에 맞춤
+const L = { small: { count: 2, lines: 2, sep: false }, medium: { count: 3, lines: 1, sep: false }, large: { count: 7, lines: 1, sep: true } }[family]
+
+// 번역은 폰에서: 구글 번역이 GitHub Actions IP를 429로 막음
+async function toKo(texts) {
+  try {
+    const d = await new Request("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q="
+      + encodeURIComponent(texts.join("\n"))).loadJSON()
+    const out = d[0].map(s => s[0] ?? "").join("").split("\n").map(s => s.trim())
+    return out.length === texts.length ? out : []
+  } catch { return [] }
+}
+function ago(iso) {
+  const m = (Date.now() - new Date(iso)) / 60000
+  if (!(m >= 0)) return null
+  return m < 60 ? `${Math.max(1, m | 0)}분 전` : m < 1440 ? `${m / 60 | 0}시간 전` : `${m / 1440 | 0}일 전`
+}
+
+const shown = items.slice(0, L.count)
+const key = name === "GitHub Trending" ? "desc" : "title"  // 저장소 이름 대신 설명을 번역
+const targets = shown.filter(it => it[key] && !/[가-힣]/.test(it[key]))
+const ko = await toKo(targets.map(it => it[key]))
+targets.forEach((it, i) => { if (ko[i] && ko[i] !== it[key]) it[key === "desc" ? "descKo" : "ko"] = ko[i] })
 
 const w = new ListWidget()
 w.backgroundColor = BG
-w.setPadding(16, 16, 16, 16)
+w.setPadding(14, 16, 14, 16)
 w.refreshAfterDate = new Date(Date.now() + 60 * 60000)
+if (shown[0]?.url) w.url = shown[0].url  // small 위젯은 전체 탭만 가능
 
-// 헤더: 아이콘 + 소스 이름 (Apple 뉴스 위젯처럼 강조색)
+// 헤더: 아이콘 + 소스 이름 ······ 공고 수 · 업데이트 시각
 const head = w.addStack()
 head.centerAlignContent()
-const icon = head.addImage(SFSymbol.named(isJob ? "briefcase.fill" : name === "GitHub Trending" ? "chevron.left.forwardslash.chevron.right" : "newspaper.fill").image)
-icon.imageSize = new Size(12, 12); icon.tintColor = accent
-head.addSpacer(4)
+const sym = isJob ? "briefcase.fill" : name === "GitHub Trending" ? "chevron.left.forwardslash.chevron.right" : "newspaper.fill"
+const img = SFSymbol.named(sym)?.image
+if (img) {
+  const icon = head.addImage(img)
+  icon.imageSize = new Size(13, 13); icon.tintColor = accent
+  head.addSpacer(5)
+}
 const title = head.addText(name)
-title.font = Font.boldSystemFont(12); title.textColor = accent; title.lineLimit = 1
+title.font = Font.boldSystemFont(13); title.textColor = accent; title.lineLimit = 1
 head.addSpacer()
-if (src.total && family !== "small") {
-  const c = head.addText(`공고 ${src.total.toLocaleString()}`)
-  c.font = Font.mediumSystemFont(11); c.textColor = SECONDARY
-}
+const upd = isNaN(new Date(data.updated)) ? "" : new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
+const right = head.addText(family === "small" ? "" : [src.total && `공고 ${src.total.toLocaleString()}`, upd].filter(Boolean).join(" · "))
+right.font = Font.mediumSystemFont(11); right.textColor = SECONDARY
 
-if (src.topStacks && family === "large") {
-  w.addSpacer(2)
-  const t = w.addText(src.topStacks.slice(0, 5).map(s => s[0]).join(" · "))
-  t.font = Font.systemFont(11); t.textColor = SECONDARY; t.lineLimit = 1
+const stacks = Array.isArray(src.topStacks) ? src.topStacks.filter(Array.isArray).slice(0, 6).map(s => s[0]) : []
+if (stacks.length && family === "large") {
+  w.addSpacer(3)
+  const t = w.addText("🔥 " + stacks.join(" · "))
+  t.font = Font.mediumSystemFont(11); t.textColor = SECONDARY; t.lineLimit = 1
 }
+w.addSpacer(family === "small" ? 6 : 10)
 
-// 번역은 폰에서: 구글 번역이 GitHub Actions IP를 429로 막음
-async function toKo(titles) {
-  try {
-    const d = await new Request("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q="
-      + encodeURIComponent(titles.join("\n"))).loadJSON()
-    const out = d[0].map(s => s[0] ?? "").join("").split("\n").map(s => s.trim())
-    return out.length === titles.length ? out : []
-  } catch { return [] }
-}
-const shown = items.slice(0, count)
-if (!KOREA.includes(name) && name !== "GitHub Trending") {  // 저장소 이름은 번역 안 함
-  const ko = await toKo(shown.map(it => it.title))
-  shown.forEach((it, i) => { if (ko[i] && ko[i] !== it.title) it.ko = ko[i] })
-}
-
-w.addSpacer(8)
 shown.forEach((it, i) => {
-  if (i) w.addSpacer(family === "medium" ? 6 : 8)
-  const t = w.addText(it.ko ?? it.title)
-  t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
-  t.textColor = LABEL; t.lineLimit = lines
-  if (it.url) t.url = it.url  // medium/large에서 탭하면 열림
-  if (it.ko && family !== "small") {  // 번역된 경우 원문을 작게
-    const o = w.addText(it.title)
-    o.font = Font.systemFont(11); o.textColor = SECONDARY; o.lineLimit = 1
-    if (it.url) o.url = it.url
+  if (i) {
+    if (L.sep) {
+      w.addSpacer(5)
+      const line = w.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = SEPARATOR
+      line.addSpacer()
+      w.addSpacer(5)
+    } else w.addSpacer(family === "small" ? 6 : 5)
   }
+  const row = w.addStack()
+  row.topAlignContent()
+  if (it.url) row.url = it.url  // medium/large에서 줄 탭하면 열림
+  if (family !== "small") {
+    const n = row.addText(String(i + 1))
+    n.font = Font.boldRoundedSystemFont(14); n.textColor = accent
+    row.addSpacer(8)
+  }
+  const col = row.addStack()
+  col.layoutVertically()
+  const t = col.addText(String(it.ko ?? it.title ?? ""))
+  t.font = Font.semiboldSystemFont(family === "small" ? 13 : 14)
+  t.textColor = LABEL; t.lineLimit = L.lines
+  const sub = [it.meta, it.time && ago(it.time), it.ko ? it.title : (it.descKo ?? it.desc)].filter(Boolean).join(" · ")
+  if (sub) {
+    col.addSpacer(1)
+    const s = col.addText(sub)
+    s.font = Font.systemFont(11); s.textColor = SECONDARY; s.lineLimit = 1
+  }
+  row.addSpacer()
 })
-
 w.addSpacer()
-const u = w.addText(new Date(data.updated).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) + " 업데이트")
-u.font = Font.systemFont(10); u.textColor = SECONDARY
 
-if (config.runsInWidget) Script.setWidget(w); else await w.presentLarge()
-Script.complete()
+await finish(w)
+
+async function finish(widget) {
+  if (config.runsInWidget) Script.setWidget(widget); else await widget.presentLarge()
+  Script.complete()
+}
+async function showError(msg) {
+  const e = new ListWidget()
+  e.backgroundColor = BG
+  e.refreshAfterDate = new Date(Date.now() + 15 * 60000)  // 오류면 15분 뒤 재시도
+  const t = e.addText("IT 트렌드"); t.font = Font.boldSystemFont(13); t.textColor = RED
+  e.addSpacer(6)
+  const m = e.addText(msg); m.font = Font.systemFont(13); m.textColor = SECONDARY
+  await finish(e)
+}
