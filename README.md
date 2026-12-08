@@ -7,6 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-stdlib_only-3776AB?logo=python&logoColor=white)
 ![cost](https://img.shields.io/badge/비용-0원-brightgreen)
 
+- 🌐 **웹으로도 보기**: <https://junseung0526.github.io/it-trend-widget/> (라이트/다크, 모바일 대응)
 - 🕐 **30분마다** GitHub Actions가 11개 소스를 모아 GitHub Pages에 JSON으로 배포
 - 🇰🇷 / 🌍 **한국·세계 위젯 분리** — 위젯 두 개 띄우면 각자 여러 소스를 섞어서 계속 바뀜
 - 🔤 영어 제목은 **한국어 번역 + 원문** 함께 표시
@@ -57,7 +58,7 @@ GitHub Actions (30분마다)
 아이폰 Scriptable 위젯 ◀── JSON 받기 + 영어 제목 구글 번역 ──────┘
 ```
 
-데이터: <https://junseung0526.github.io/it-trend-widget/trends.json>
+웹: <https://junseung0526.github.io/it-trend-widget/> · 데이터: <https://junseung0526.github.io/it-trend-widget/trends.json>
 
 ## 직접 쓰려면
 
